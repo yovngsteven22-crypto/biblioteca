@@ -34,6 +34,7 @@ const obtenerPrestamos = async (req, res) => {
 };
 
 
+
 // GET - Obtener un préstamo
 const obtenerPrestamo = async (req, res) => {
     try {
@@ -63,6 +64,7 @@ const obtenerPrestamo = async (req, res) => {
 
 
 // POST - Crear préstamo
+// POST - Crear préstamo
 const crearPrestamo = async (req, res) => {
     try {
         const {
@@ -70,25 +72,27 @@ const crearPrestamo = async (req, res) => {
             id_libro,
             fecha_prestamo,
             fecha_devolucion,
+            observaciones,
             estado
         } = req.body;
 
         if (!id_usuario || !id_libro || !fecha_prestamo) {
             return res.status(400).json({
-                mensaje: "Usuario y fecha de préstamo son obligatorios"
+                mensaje: "Usuario, libro y fecha de préstamo son obligatorios"
             });
         }
 
         const [resultado] = await pool.query(
             `INSERT INTO prestamos
-            (id_usuario, id_libro, fecha_prestamo, fecha_devolucion, estado)
-            VALUES (?, ?, ?, ?, ?)`,
+            (id_usuario, id_libro, fecha_prestamo, fecha_devolucion, observaciones, estado)
+            VALUES (?, ?, ?, ?, ?, ?)`,
             [
                 id_usuario,
                 id_libro,
                 fecha_prestamo,
                 fecha_devolucion || null,
-                estado
+                observaciones || "",
+                estado || "Prestado"
             ]
         );
 
@@ -98,10 +102,11 @@ const crearPrestamo = async (req, res) => {
         });
 
     } catch (error) {
-        console.error(error);
+        console.error("Error al crear el préstamo:", error);
 
         res.status(500).json({
-            mensaje: "Error al crear el préstamo"
+            mensaje: "Error al crear el préstamo",
+            error: error.message
         });
     }
 };
@@ -188,10 +193,46 @@ const eliminarPrestamo = async (req, res) => {
 };
 
 
+const obtenerEstadisticas = async (req, res) => {
+  try {
+    // 1. Total de libros
+    const [[{ librosDisponibles }]] = await pool.query(
+      "SELECT COUNT(*) AS librosDisponibles FROM libros"
+    );
+
+    // 2. Total de usuarios
+    const [[{ totalUsuarios }]] = await pool.query(
+      "SELECT COUNT(*) AS totalUsuarios FROM usuarios"
+    );
+
+    // 3. Préstamos activos
+    const [[{ prestamosActivos }]] = await pool.query(
+      "SELECT COUNT(*) AS prestamosActivos FROM prestamos WHERE estado = 'Prestado'"
+    );
+
+    // 4. Total de préstamos registrados
+    const [[{ devueltosMes }]] = await pool.query(
+      "SELECT COUNT(*) AS devueltosMes FROM prestamos"
+    );
+
+    res.json({
+      librosDisponibles: librosDisponibles || 0,
+      totalUsuarios: totalUsuarios || 0,
+      prestamosActivos: prestamosActivos || 0,
+      devueltosMes: devueltosMes || 0,
+    });
+  } catch (error) {
+    console.error("Error al obtener estadísticas:", error);
+    res.status(500).json({ mensaje: "Error al calcular estadísticas", error: error.message });
+  }
+};
+
+
 module.exports = {
     obtenerPrestamos,
     obtenerPrestamo,
     crearPrestamo,
     actualizarPrestamo,
-    eliminarPrestamo
+    eliminarPrestamo,
+    obtenerEstadisticas
 };

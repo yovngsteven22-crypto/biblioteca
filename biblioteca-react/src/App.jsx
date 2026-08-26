@@ -1,48 +1,41 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-
+import React from "react";
+import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
+import Sidebar from "./componentes/Navbar"; 
+import Login from "./views/Login";
 import Inicio from "./views/Inicio";
-import Usuarios from "./views/Usuarios";
 import Libros from "./views/Libros";
 import Prestamos from "./views/Prestamos";
+import Usuarios from "./views/Usuarios";
 
-import FormularioLibros from "./componentes/Libros/FormularioLibros";
-import FormularioUsuarios from "./componentes/Usuarios/FormularioUsuarios";
-import FormularioPrestamos from "./componentes/Prestamos/FormularioPrestamos";
+const AppContent = () => {
+  const location = useLocation();
 
-import Navbar from "./componentes/Navbar";
+  // Ocultar la barra lateral únicamente en la pantalla de Login
+  const esLogin = location.pathname === "/login";
 
-function App() {
   return (
-    <BrowserRouter>
-      <div className="app-layout">
-        <Navbar />
+    <div className="flex min-h-screen bg-gray-100 dark:bg-gray-900 transition-colors">
+      {/* Mostrar la barra izquierda solo si NO estamos en Login */}
+      {!esLogin && <Sidebar />}
 
-        <div className="main-content">
-          <Routes>
-            <Route path="/" element={<Inicio />} />
+      {/* Contenido principal de las vistas */}
+      <main className={`flex-1 ${!esLogin ? "p-6" : ""}`}>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/" element={<Inicio />} />
+          <Route path="/libros" element={<Libros />} />
+          <Route path="/prestamos" element={<Prestamos />} />
+          <Route path="/usuarios" element={<Usuarios />} />
+        </Routes>
+      </main>
+    </div>
+  );
+};
 
-            <Route path="/Usuarios" element={<Usuarios />} />
-            <Route
-              path="/Usuarios/nuevo"
-              element={<FormularioUsuarios />}
-            />
-
-            <Route path="/Libros" element={<Libros />} />
-            <Route
-              path="/Libros/nuevo"
-              element={<FormularioLibros />}
-            />
-
-            <Route path="/Prestamos" element={<Prestamos />} />
-            <Route
-              path="/Prestamos/nuevo"
-              element={<FormularioPrestamos />}
-            />
-          </Routes>
-        </div>
-      </div>
-    </BrowserRouter>
+export default function App() {
+  return (
+    <Router>
+      <AppContent />
+    </Router>
   );
 }
-
-export default App;

@@ -16,6 +16,7 @@ import { apiRequest } from "../../api";
 function FormularioPrestamos() {
   const navigate = useNavigate();
 
+  // Nombres unificados en camelCase para el estado local
   const [formulario, setFormulario] = useState({
     usuario: "",
     libro: "",
@@ -39,27 +40,37 @@ function FormularioPrestamos() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-
-    setFormulario({
-      ...formulario,
-      [name]: value,
-    });
+    setFormulario((prev) => ({
+      ...prev,
+      [name]: value ?? "",
+    }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (!formulario.usuario || !formulario.libro || !formulario.fechaPrestamo) {
+      alert("El usuario, el libro y la fecha de préstamo son obligatorios");
+      return;
+    }
+
     try {
+      // Mapeo exacto a las columnas que espera MySQL / Backend
+      const payload = {
+        id_usuario: parseInt(formulario.usuario, 10),
+        id_libro: parseInt(formulario.libro, 10),
+        fecha_prestamo: formulario.fechaPrestamo,
+        fecha_devolucion: formulario.fechaDevolucion,
+        observaciones: formulario.observaciones,
+        estado: "Prestado",
+      };
+
       await apiRequest("/prestamos", {
         method: "POST",
-        body: JSON.stringify({
-          id_usuario: formulario.usuario,
-          id_libro: formulario.libro,
-          fecha_prestamo: formulario.fechaPrestamo,
-          fecha_devolucion: formulario.fechaDevolucion,
-          estado: "Activo",
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
       });
+
       setGuardado(true);
       setTimeout(() => navigate("/Prestamos"), 1500);
     } catch (error) {
@@ -124,13 +135,10 @@ function FormularioPrestamos() {
                   onChange={handleChange}
                   required
                 >
-                  <option value="">
-                    Selecciona un usuario
-                  </option>
-
-                  {usuarios.map((usuario) => (
-                    <option key={usuario.id_usuario} value={usuario.id_usuario}>
-                      {usuario.nombre}
+                  <option value="">Selecciona un usuario</option>
+                  {usuarios.map((u) => (
+                    <option key={u.id_usuario || u.id} value={u.id_usuario || u.id}>
+                      {u.nombre}
                     </option>
                   ))}
                 </select>
@@ -150,17 +158,14 @@ function FormularioPrestamos() {
                   onChange={handleChange}
                   required
                 >
-                  <option value="">
-                    Selecciona un libro
-                  </option>
-
-                  {libros.map((libro) => (
+                  <option value="">Selecciona un libro</option>
+                  {libros.map((l) => (
                     <option
-                      key={libro.id}
-                      value={libro.id}
-                      disabled={libro.disponibles === 0}
+                      key={l.id_libro || l.id}
+                      value={l.id_libro || l.id}
+                      disabled={l.disponibles === 0}
                     >
-                      {libro.titulo} - {libro.estado || "Disponible"}
+                      {l.titulo} - {l.estado || "Disponible"}
                     </option>
                   ))}
                 </select>
@@ -177,8 +182,8 @@ function FormularioPrestamos() {
 
                 <input
                   id="fechaPrestamo"
-                  name="fechaPrestamo"
                   type="date"
+                  name="fechaPrestamo"
                   value={formulario.fechaPrestamo}
                   onChange={handleChange}
                   required
